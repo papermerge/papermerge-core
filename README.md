@@ -67,6 +67,10 @@ with your own values for any real deployment.
 For more info about various deployment scenarios,
 check the [documentation page](https://docs.papermerge.io/latest).
 
+You can also deploy it on your own server with Appdonia:
+
+[![Deploy on Appdonia](https://appdonia.com/images/badges/deploy-on-appdonia.svg)](https://appdonia.com/self-host/papermerge)
+
 ## Development
 
 Want to run Papermerge OSS (Open Source) from source? The development setup (PostgreSQL, environment

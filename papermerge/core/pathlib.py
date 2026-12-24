@@ -10,6 +10,7 @@ config = get_settings()
 __all__ = [
     'thumbnail_path',
     'docver_path',
+    'safe_file_name',
     'page_txt_path',
     'page_path',
     'page_svg_path',
@@ -66,6 +67,21 @@ def docver_path(
         uuid_str,
         file_name
     )
+
+
+def safe_file_name(file_name: str) -> str:
+    """
+    Reduces a client supplied file name to its last path component.
+
+    Both `/` and `\\` count as separators, regardless of the platform.
+    Raises `ValueError` if there is no usable name left.
+    """
+    name = file_name.replace("\\", "/").rsplit("/", 1)[-1]
+
+    if name in ("", ".", "..") or "\0" in name:
+        raise ValueError(f"Invalid file name: {file_name!r}")
+
+    return name
 
 
 def abs_docver_path(

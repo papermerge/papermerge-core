@@ -7,7 +7,7 @@ from fastapi import UploadFile
 
 from papermerge.core.config import get_settings
 from papermerge.storage.base import StorageBackend
-from papermerge.storage.exc import FileTooLargeError
+from papermerge.storage.exc import FileTooLargeError, StorageUploadError
 
 logger = logging.getLogger(__name__)
 
@@ -28,7 +28,12 @@ class LocalBackend(StorageBackend):
         max_file_size: int
     ) -> Tuple[int, bytes]:
         """Save file to local filesystem"""
-        file_path = self.settings.media_root / Path(object_key)
+        media_root = Path(self.settings.media_root)
+        file_path = media_root / object_key
+        if not file_path.resolve().is_relative_to(media_root.resolve()):
+            raise StorageUploadError(
+                f"Object key {object_key!r} is outside of the media root"
+            )
         file_path.parent.mkdir(parents=True, exist_ok=True)
 
         # Read and validate size

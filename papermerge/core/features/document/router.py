@@ -196,11 +196,16 @@ async def upload_document(
     User needs as well `NODE_VIEW` permission on the parent folder.
     (Users of course have `NODE_VIEW` permission on their own inbox folder)
     """
+    try:
+        file_name = pathlib.safe_file_name(file.filename or "")
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+
     if parent_id is None:
         parent_id = user.inbox_folder_id
 
     if not title:
-        title = file.filename
+        title = file_name
 
     # Check permission on parent
     if not await dbapi_common.has_node_perm(
@@ -269,7 +274,7 @@ async def upload_document(
 
     object_key = str(pathlib.docver_path(
         document_version_id,
-        file_name=file.filename)
+        file_name=file_name)
     )
 
     try:
@@ -299,7 +304,7 @@ async def upload_document(
             size=0,
             page_count=0,
             ocr=ocr,
-            file_name=file.filename or title,
+            file_name=file_name,
             ctype="document",
             created_by=user.id,
             updated_by=user.id

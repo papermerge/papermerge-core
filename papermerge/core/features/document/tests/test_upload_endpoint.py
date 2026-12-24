@@ -3,6 +3,7 @@ import uuid
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from papermerge.core.config import get_settings
 from papermerge.core.features.nodes.db import api as nodes_dbapi
 from papermerge.core.tests.types import AuthTestClient, DocumentTestFileType
 
@@ -419,3 +420,40 @@ async def test_upload_empty_title_uses_filename(
 
     data = resp.json()
     assert data["title"] == pdf_file.filename
+
+
+async def test_upload_file_name_cannot_escape_media_root(
+    auth_api_client: AuthTestClient,
+    pdf_file: DocumentTestFileType,
+    tmp_path,
+    monkeypatch
+):
+    """`..` segments in the file name must not change where the file is saved"""
+    media_root = tmp_path / "media"
+    monkeypatch.setattr(get_settings(), "media_root", media_root)
+    _, file_obj, content_type = pdf_file.as_upload_tuple()
+
+    resp = await auth_api_client.post(
+        "/documents/upload",
+        files={"file": ("../" * 5 + "escaped.pdf", file_obj, content_type)}
+    )
+
+    assert resp.status_code == 201, resp.json()
+    assert not (tmp_path / "escaped.pdf").exists()
+    saved = [path for path in tmp_path.rglob("*") if path.is_file()]
+    assert [path.name for path in saved] == ["escaped.pdf"]
+    assert saved[0].is_relative_to(media_root / "docvers")
+
+
+async def test_upload_rejects_file_name_without_a_name(
+    auth_api_client: AuthTestClient,
+    pdf_file: DocumentTestFileType
+):
+    _, file_obj, content_type = pdf_file.as_upload_tuple()
+
+    resp = await auth_api_client.post(
+        "/documents/upload",
+        files={"file": ("..", file_obj, content_type)}
+    )
+
+    assert resp.status_code == 400, resp.json()
